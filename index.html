@@ -3,17 +3,16 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Zero &amp; One — a calm binary drift</title>
+<title>Zero &amp; One — a calm binary rain</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { background:#070708; color:#e9e4d8; font-family: Georgia, 'Times New Roman', serif; min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:18px 12px; }
+  body { background:#050505; color:#e9e4d8; font-family: Georgia, 'Times New Roman', serif; min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:18px 12px; }
   header { width:100%; max-width:520px; display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; }
   h1 { font-size:21px; letter-spacing:4px; font-weight:normal; }
   h1 .amp { color:#d4af37; }
-  #count { font-size:15px; color:#9a937f; } #count b { color:#d4af37; font-size:19px; }
-  #field { position:relative; width:100%; max-width:520px; height:62vh; min-height:330px; overflow:hidden; border-radius:12px; background:#0d0d10; border:1px solid #2b2b30; touch-action:manipulation; }
-  .bit { position:absolute; font-size:32px; cursor:pointer; user-select:none; -webkit-user-select:none; padding:6px 10px; color:#5c5747; transition:color .4s, text-shadow .4s, opacity .4s; will-change:transform; }
-  .bit.on { color:#d4af37; text-shadow:0 0 20px rgba(212,175,55,.85); }
+  #count { font-size:15px; color:#9a937f; } #count b { color:#ffd964; font-size:19px; }
+  #field { position:relative; width:100%; max-width:520px; height:62vh; min-height:340px; overflow:hidden; border-radius:12px; background:#000; border:1px solid #2b2b30; touch-action:manipulation; }
+  .bit { position:absolute; font-size:26px; cursor:pointer; user-select:none; -webkit-user-select:none; padding:4px 7px; font-family:'Courier New', monospace; will-change:transform, opacity; }
   .controls { display:flex; gap:10px; margin-top:14px; }
   button { padding:10px 18px; border-radius:999px; border:1px solid #3a3a40; background:#121215; color:#e9e4d8; font-size:14px; cursor:pointer; font-family:inherit; }
   button:active { border-color:#d4af37; }
@@ -28,7 +27,7 @@
 <div id="field"></div>
 <div class="controls">
   <button id="soundBtn">Sound: off</button>
-  <button id="driftBtn">Pause the drift</button>
+  <button id="driftBtn">Pause the rain</button>
 </div>
 <footer>Tap a 1 to turn it on. Tap a 0 and it rests.<br>Nothing to lose, nowhere to rush. Zero is off. One is on. For infinity.</footer>
 <script>
@@ -38,44 +37,57 @@
   var on = 0;
   try { on = parseInt(localStorage.getItem('zeroAndOneOn') || '0', 10) || 0; } catch(e) {}
   countEl.textContent = on;
-  var bits = [], running = true;
-  function W(){ return field.clientWidth; } function H(){ return field.clientHeight; }
-  function makeBit(){
-    var el = document.createElement('div');
-    el.className = 'bit';
-    var b = { el: el, v: '0', x: 0, y: 0, sp: 0.25, lit: false };
-    function reset(top){
-      b.v = Math.random() < 0.5 ? '0' : '1'; b.lit = false;
-      el.textContent = b.v; el.classList.remove('on'); el.style.opacity = '1';
-      b.x = Math.random() * Math.max(10, W() - 56);
-      b.y = top ? (-46 - Math.random() * 260) : (Math.random() * H());
-      b.sp = 0.22 + Math.random() * 0.45;
-    }
-    b.reset = reset; reset(false);
-    el.addEventListener('pointerdown', function(){
-      if (b.v === '1' && !b.lit){
-        b.lit = true; on++; countEl.textContent = on;
-        el.classList.add('on');
-        try { localStorage.setItem('zeroAndOneOn', String(on)); } catch(e) {}
-        chime();
-      } else if (b.v === '0'){
-        el.style.opacity = '0.25'; setTimeout(function(){ el.style.opacity = '1'; }, 900);
+  var running = true, streams = [];
+  var GOLD = '#d4af37', BRIGHT = '#ffe98a', FADE = 'rgba(212,175,55,';
+  function build(){
+    field.innerHTML = ''; streams = [];
+    var cols = Math.max(6, Math.floor(field.clientWidth / 46));
+    for (var c = 0; c < cols; c++){
+      var s = { x: 8 + c * 46, speed: 0.5 + Math.random() * 0.9, headY: -Math.random() * 500, len: 7 + Math.floor(Math.random() * 8), bits: [] };
+      for (var i = 0; i < s.len; i++){
+        var el = document.createElement('div');
+        el.className = 'bit';
+        el.textContent = Math.random() < 0.5 ? '0' : '1';
+        field.appendChild(el);
+        var b = { el: el, lit: false, stream: s, idx: i };
+        el.addEventListener('pointerdown', (function(bit){
+          return function(){
+            if (bit.el.textContent === '1' && !bit.lit){
+              bit.lit = true; on++; countEl.textContent = on;
+              bit.el.style.color = BRIGHT; bit.el.style.textShadow = '0 0 22px rgba(255,233,138,.95)';
+              try { localStorage.setItem('zeroAndOneOn', String(on)); } catch(e) {}
+              chime();
+              setTimeout(function(){ bit.lit = false; }, 2600);
+            }
+          };
+        })(b));
+        s.bits.push(b);
       }
-    });
-    field.appendChild(el); bits.push(b);
+      streams.push(s);
+    }
   }
-  for (var i = 0; i < 14; i++) makeBit();
   function tick(){
     if (running){
-      bits.forEach(function(b){
-        b.y += b.sp;
-        if (b.y > H() + 10) b.reset(true);
-        b.el.style.transform = 'translate(' + b.x + 'px,' + b.y + 'px)';
+      var H = field.clientHeight;
+      streams.forEach(function(s){
+        s.headY += s.speed;
+        if (s.headY - s.len * 34 > H){ s.headY = -Math.random() * 240; s.speed = 0.5 + Math.random() * 0.9; s.bits.forEach(function(b){ b.el.textContent = Math.random() < 0.5 ? '0' : '1'; }); }
+        s.bits.forEach(function(b, i){
+          var y = s.headY - i * 34;
+          b.el.style.transform = 'translate(' + s.x + 'px,' + y + 'px)';
+          if (!b.lit){
+            if (i === 0){ b.el.style.color = BRIGHT; b.el.style.opacity = '1'; }
+            else { b.el.style.color = GOLD; b.el.style.opacity = String(Math.max(0.06, 1 - i / (s.len + 1))); }
+            b.el.style.textShadow = 'none';
+          }
+        });
+        if (Math.random() < 0.02){ var j = Math.floor(Math.random() * s.bits.length); s.bits[j].el.textContent = Math.random() < 0.5 ? '0' : '1'; }
       });
     }
     requestAnimationFrame(tick);
   }
-  tick();
+  build(); tick();
+  window.addEventListener('resize', build);
   var ac = null, droneGain = null, soundOn = false;
   function ensureAudio(){
     if (ac) return;
@@ -104,7 +116,7 @@
     sBtn.textContent = soundOn ? 'Sound: on' : 'Sound: off';
   });
   var dBtn = document.getElementById('driftBtn');
-  dBtn.addEventListener('click', function(){ running = !running; dBtn.textContent = running ? 'Pause the drift' : 'Let it drift'; });
+  dBtn.addEventListener('click', function(){ running = !running; dBtn.textContent = running ? 'Pause the rain' : 'Let it rain'; });
 })();
 </script>
 </body>
